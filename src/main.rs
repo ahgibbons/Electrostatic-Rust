@@ -8,8 +8,8 @@ use ndarray_csv::Array2Writer;
 use std::error::Error;
 use std::fs::File;
 
-const NX: usize = 50;
-const NY: usize = 50;
+const NX: usize = 100;
+const NY: usize = 100;
 const EPS: f64 = 1.0;
 
 fn apply_boundary(phi: &mut Array2<f64>, fixed_x: bool, fixed_y: bool,
@@ -26,13 +26,6 @@ fn apply_boundary(phi: &mut Array2<f64>, fixed_x: bool, fixed_y: bool,
     }
 }
 
-//fn gradientx(array: &Array2<f64>, dx: f64) -> Array2<f64> {
-//    let x_forward: ArrayView2<f64> = array.slice(s![2.., ]);
-//    let x_backward: ArrayView2<f64> = array.slice(s![..array.len()-2, 0..array.len()]);
-//    
-//    &x_forward + &x_backward
-//
-//}
 
 fn laplacian(v: &ArrayView2<f64>) -> Array2<f64> {
     let center = v.slice(s![1..-1, 1..-1]);
@@ -80,11 +73,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     
     let mut phi: Array2<f64> = Array2::zeros((NY,NX));
     let epsilon: Array2<f64> = Array2::from_elem((NY,NX), 1.0);
-    let charge: Array2<f64> = Array2::zeros((NY,NX));
+    let mut charge: Array2<f64> = Array2::zeros((NY,NX));
     let test_array: Array2<f64> = Array::from_shape_fn((20,30), |(row, col)| {
     ((row as f64) / 5. + 0.5).sin() + ((col as f64) / 5. + 0.5).sin()});
 
     let test_lap = laplacian(&test_array.view());
+
 
     println!("{}", test_array);
 
@@ -94,8 +88,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     let fixed_x: bool = true;
     let fixed_y: bool = false;
 
-    let left_phi: f64 = 0.0;
-    let right_phi: f64 = 5.0;
+    let left_phi: f64 = 1.0;
+    let right_phi: f64 = -1.0;
     let top_phi: f64 = 0.0;
     let bottom_phi: f64 = 0.0;
 
@@ -180,10 +174,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         let mut writer = WriterBuilder::new().has_headers(false).from_writer(file);
         writer.serialize_array2(&ey)?;
     }
-    //let ex: Array2<f64> = gradientx(&phi, 1.0); 
 
 
-    //println!("{}", ex);
     println!("Finished {} iterations", iterations);
 
     Ok(())
