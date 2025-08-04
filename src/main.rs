@@ -8,8 +8,8 @@ use ndarray_csv::Array2Writer;
 use std::error::Error;
 use std::fs::File;
 
-const NX: usize = 100;
-const NY: usize = 100;
+const NX: usize = 80;
+const NY: usize = 80;
 const EPS: f64 = 1.0;
 const ITERATIONS: i64 = 5000;
 const ERROR: f64 = 1e-4;
@@ -71,22 +71,31 @@ fn gradienty(v: &ArrayView2<f64>) -> Array2<f64> {
     result
 }
 
+fn arr_max(v: &ArrayView2<f64>) -> Option<f64> {
+    v.iter().cloned()
+            .max_by(|a, b| a.abs().partial_cmp(&b.abs())
+            .expect("Tried to comapre NaN"))
+}
+    
+
 fn main() -> Result<(), Box<dyn Error>> {
     
     let mut phi: Array2<f64> = Array2::zeros((NY,NX));
-    let epsilon: Array2<f64> = Array2::from_elem((NY,NX), 1.0);
+    let mut epsilon: Array2<f64> = Array2::from_elem((NY,NX), 1.0);
     let mut charge: Array2<f64> = Array2::zeros((NY,NX));
 
-    charge.slice_mut(s![20..30,10]).fill(1.0);
+    charge.slice_mut(s![1, ..]).fill(1.0);
+    charge.slice_mut(s![-1, ..]).fill(-1.0);
+    epsilon.slice_mut(s![50..60,..]).fill(2.0);
 
     let dx: f64 = 1.0;
-    let fixed_x: bool = true;
+    let fixed_x: bool = false;
     let fixed_y: bool = true;
 
     let left_phi: f64 = 0.0;
     let right_phi: f64 = 0.0;
-    let top_phi: f64 = 0.0;
-    let bottom_phi: f64 = 0.0;
+    let top_phi: f64 = 1.0;
+    let bottom_phi: f64 = -1.0;
 
     apply_boundary(&mut phi, fixed_x, fixed_y, left_phi, right_phi, top_phi, bottom_phi);
 
@@ -112,9 +121,17 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         apply_boundary(&mut phi, fixed_x, fixed_y, left_phi, right_phi, top_phi, bottom_phi);
 
+
+        let diff = &phi - &phi_old;
+        if arr_max(&diff.view()) < Some(ERROR) {
+            println!("Error below tolerance");
+            break;
+        }
+ 
         if i % 100 == 0 {
             println!("Iteration {}", i);
-        }
+            println!("Error: {:?}", arr_max(&diff.view()));
+        }       
 
 
     }
@@ -158,7 +175,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 
 
-    println!("Finished {} iterations", ITERATIONS);
+    println!("Finished");
 
     Ok(())
 }
