@@ -2,8 +2,8 @@ extern crate csv;
 extern crate ndarray;
 extern crate ndarray_csv;
 
-use csv::{ReaderBuilder, WriterBuilder};
-use ndarray::{array, Array, Ix2, Array2, s, ArrayView2};
+use csv::{WriterBuilder};
+use ndarray::{Array2, s, ArrayView2};
 use ndarray_csv::Array2Writer;
 use std::error::Error;
 use std::fs::File;
@@ -11,6 +11,8 @@ use std::fs::File;
 const NX: usize = 100;
 const NY: usize = 100;
 const EPS: f64 = 1.0;
+const ITERATIONS: i64 = 5000;
+const ERROR: f64 = 1e-4;
 
 fn apply_boundary(phi: &mut Array2<f64>, fixed_x: bool, fixed_y: bool,
                 left_phi: f64, right_phi: f64, top_phi: f64, bottom_phi: f64) {
@@ -74,29 +76,22 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut phi: Array2<f64> = Array2::zeros((NY,NX));
     let epsilon: Array2<f64> = Array2::from_elem((NY,NX), 1.0);
     let mut charge: Array2<f64> = Array2::zeros((NY,NX));
-    let test_array: Array2<f64> = Array::from_shape_fn((20,30), |(row, col)| {
-    ((row as f64) / 5. + 0.5).sin() + ((col as f64) / 5. + 0.5).sin()});
 
-    let test_lap = laplacian(&test_array.view());
+    charge.slice_mut(s![20..30,10]).fill(1.0);
 
-
-    println!("{}", test_array);
-
-    let iterations: u32 = 1000;
-    let tolerance: f64 = 1e-4;
     let dx: f64 = 1.0;
     let fixed_x: bool = true;
-    let fixed_y: bool = false;
+    let fixed_y: bool = true;
 
-    let left_phi: f64 = 1.0;
-    let right_phi: f64 = -1.0;
+    let left_phi: f64 = 0.0;
+    let right_phi: f64 = 0.0;
     let top_phi: f64 = 0.0;
     let bottom_phi: f64 = 0.0;
 
     apply_boundary(&mut phi, fixed_x, fixed_y, left_phi, right_phi, top_phi, bottom_phi);
 
 
-    for i in 0..iterations {
+    for i in 0..ITERATIONS {
         let phi_old = phi.clone();
 
         for y in 0..(NY as i32) {
@@ -117,10 +112,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
         apply_boundary(&mut phi, fixed_x, fixed_y, left_phi, right_phi, top_phi, bottom_phi);
 
+        if i % 100 == 0 {
+            println!("Iteration {}", i);
+        }
+
+
     }
 
 
-    let test_grad = gradienty(&test_array.view());
 
     let ex = gradientx(&phi.view());
     let ey = gradienty(&phi.view());
@@ -145,24 +144,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         writer.serialize_array2(&epsilon)?;
     }
 
-    {
-        let file = File::create("test.csv")?;
-        let mut writer = WriterBuilder::new().has_headers(false).from_writer(file);
-        writer.serialize_array2(&test_array)?;
-    }
-
-    {
-        let file = File::create("test_lap.csv")?;
-        let mut writer = WriterBuilder::new().has_headers(false).from_writer(file);
-        writer.serialize_array2(&test_lap)?;
-    }
-
-    {
-        let file = File::create("test_grad.csv")?;
-        let mut writer = WriterBuilder::new().has_headers(false).from_writer(file);
-        writer.serialize_array2(&test_grad)?;
-    }
-
+   
     {
         let file = File::create("Ex.csv")?;
         let mut writer = WriterBuilder::new().has_headers(false).from_writer(file);
@@ -176,7 +158,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 
 
-    println!("Finished {} iterations", iterations);
+    println!("Finished {} iterations", ITERATIONS);
 
     Ok(())
 }
