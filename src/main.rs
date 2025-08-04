@@ -102,10 +102,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     apply_boundary(&mut phi, fixed_x, fixed_y, left_phi, right_phi, top_phi, bottom_phi);
 
 
-
-    println!("{}",phi);
-    println!("0 - 1 % 10 = {}", (0-1) % 10);
-
     for i in 0..iterations {
         let phi_old = phi.clone();
 
