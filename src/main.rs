@@ -44,15 +44,45 @@ fn laplacian(v: &ArrayView2<f64>) -> Array2<f64> {
     -4. * &center + &north + &south + &east + &west
 }
 
+fn gradientx(v: &ArrayView2<f64>) -> Array2<f64> {
+    let (rows, cols) = v.dim();
+    let mut result: Array2<f64> = Array2::zeros((rows,cols));
+    let left = v.slice(s![0.., 2..]);
+    let right = v.slice(s![0.., 0..-2]);
+    
+    let leftborder = &v.slice(s![..,1]) - &v.slice(s![..,0]);
+    let rightborder = &v.slice(s![..,-1]) -  &v.slice(s![..,-2]);
+    let res = 0.5 * (&left - &right);
+
+    result.slice_mut(s![..,1..-1]).assign(&res);
+    result.slice_mut(s![..,0]).assign(&leftborder);
+    result.slice_mut(s![..,-1]).assign(&rightborder);
+    result
+}
+
+fn gradienty(v: &ArrayView2<f64>) -> Array2<f64> {
+    let (rows, cols) = v.dim();
+    let mut result: Array2<f64> = Array2::zeros((rows,cols));
+    let top = v.slice(s![2.., 0..]);
+    let bottom = v.slice(s![0..-2, 0..]);
+    
+    let topborder = &v.slice(s![1,..]) - &v.slice(s![0, ..]);
+    let bottomborder = &v.slice(s![-1,..]) -  &v.slice(s![-2,..]);
+    let res = 0.5 * (&top - &bottom);
+
+    result.slice_mut(s![1..-1,..]).assign(&res);
+    result.slice_mut(s![0,..]).assign(&topborder);
+    result.slice_mut(s![-1,..]).assign(&bottomborder);
+    result
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     
     let mut phi: Array2<f64> = Array2::zeros((NY,NX));
     let epsilon: Array2<f64> = Array2::from_elem((NY,NX), 1.0);
     let charge: Array2<f64> = Array2::zeros((NY,NX));
-    //let mut ex: Array2<f64> = Array2::zeros((NY,NX));
-    let mut ey: Array2<f64> = Array2::zeros((NY,NX));
     let test_array: Array2<f64> = Array::from_shape_fn((20,30), |(row, col)| {
-    ((row as f64) / 5.).sin() + ((col as f64) / 5.).sin()});
+    ((row as f64) / 5. + 0.5).sin() + ((col as f64) / 5. + 0.5).sin()});
 
     let test_lap = laplacian(&test_array.view());
 
@@ -99,6 +129,14 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     }
 
+
+    let test_grad = gradienty(&test_array.view());
+
+    let ex = gradientx(&phi.view());
+    let ey = gradienty(&phi.view());
+
+    // Save Results
+
     {
         let file = File::create("phi.csv")?;
         let mut writer = WriterBuilder::new().has_headers(false).from_writer(file);
@@ -129,7 +167,23 @@ fn main() -> Result<(), Box<dyn Error>> {
         writer.serialize_array2(&test_lap)?;
     }
 
+    {
+        let file = File::create("test_grad.csv")?;
+        let mut writer = WriterBuilder::new().has_headers(false).from_writer(file);
+        writer.serialize_array2(&test_grad)?;
+    }
 
+    {
+        let file = File::create("Ex.csv")?;
+        let mut writer = WriterBuilder::new().has_headers(false).from_writer(file);
+        writer.serialize_array2(&ex)?;
+    }
+    
+    {
+        let file = File::create("Ey.csv")?;
+        let mut writer = WriterBuilder::new().has_headers(false).from_writer(file);
+        writer.serialize_array2(&ey)?;
+    }
     //let ex: Array2<f64> = gradientx(&phi, 1.0); 
 
 
