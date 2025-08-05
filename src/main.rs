@@ -79,14 +79,13 @@ fn arr_max(v: &ArrayView2<f64>) -> Option<f64> {
     
 
 fn main() -> Result<(), Box<dyn Error>> {
-    
     let mut phi: Array2<f64> = Array2::zeros((NY,NX));
     let mut epsilon: Array2<f64> = Array2::from_elem((NY,NX), 1.0);
     let mut charge: Array2<f64> = Array2::zeros((NY,NX));
 
-    charge.slice_mut(s![1, ..]).fill(1.0);
-    charge.slice_mut(s![-1, ..]).fill(-1.0);
-    epsilon.slice_mut(s![50..60,..]).fill(2.0);
+    charge.slice_mut(s![1, ..]).fill(0.0);
+    charge.slice_mut(s![-1, ..]).fill(0.0);
+    epsilon.slice_mut(s![50..60,..]).fill(3.0);
 
     let dx: f64 = 1.0;
     let fixed_x: bool = false;
